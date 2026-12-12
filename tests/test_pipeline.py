@@ -64,9 +64,9 @@ def make_pipeline(
     )
 
     def fake_generate(prompt, on_delta=None, language="en"):
-        content = fake_chat_completion(None, [{"role": "user", "content": prompt}])["choices"][0][
-            "message"
-        ]["content"]
+        # Record the real messages, so tests see exactly what the endpoint gets.
+        messages = pipe._messages(prompt, language)
+        content = fake_chat_completion(None, messages)["choices"][0]["message"]["content"]
         if on_delta is not None:  # stream it like the real endpoint would
             on_delta("reasoning", "thinking")
             on_delta("content", content)
@@ -103,7 +103,9 @@ def test_german_question_gets_german_answer(retriever) -> None:
     result = pipe.ask("Wie viel Kündigung muss ich bei meiner Wohnung einhalten?", request_id="r2")
     assert result.behavior == "german_input"
     assert len(calls) == 1, "the LLM answers German questions"
-    assert "Answer in German" in calls[0]["messages"][-1]["content"]
+    # The directive rides in the system message only - sent once, not twice.
+    assert "Answer in German" in calls[0]["messages"][0]["content"]
+    assert "Answer in German" not in calls[0]["messages"][-1]["content"]
     assert result.disclaimer.startswith("Dies ist allgemeine gesetzliche Information")
 
 

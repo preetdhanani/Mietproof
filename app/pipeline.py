@@ -317,9 +317,7 @@ class Pipeline:
         feedback: str | None = None
         while True:
             attempts += 1
-            sections = self._prompt_sections(
-                question, chunks, gap_entry, feedback=feedback, language=language
-            )
+            sections = self._prompt_sections(question, chunks, gap_entry, feedback=feedback)
             prompt = "\n".join(section["text"] for section in sections)
             if collector is not None:
                 trace_prompt(
@@ -479,7 +477,6 @@ class Pipeline:
         chunks: list[ScoredChunk],
         gap_entry: dict | None,
         feedback: str | None = None,
-        language: str = "en",
     ) -> list[dict]:
         """The user message as labelled parts; joined with newlines they are
         the exact text sent to the LLM."""
@@ -487,8 +484,6 @@ class Pipeline:
             {"kind": "rules", "label": "answer rules", "text": self.answer_prompt},
             {"kind": "scaffold", "label": "", "text": "\nRetrieved chunks:"},
         ]
-        if language == "de":
-            sections.append({"kind": "rules", "label": "language", "text": LANGUAGE_DIRECTIVE_DE})
         for chunk in chunks:
             heading = self.paragraphs.get(chunk.paragraph, {}).get("heading", "")
             label = f"[{chunk.index}] § {chunk.paragraph}"
@@ -526,6 +521,8 @@ class Pipeline:
         return sections
 
     def _messages(self, prompt: str, language: str = "en") -> list[dict]:
+        # The language directive rides in the system message only, so it is
+        # sent once - the user message stays the question and the evidence.
         system = self.answer_prompt
         if language == "de":
             system += LANGUAGE_DIRECTIVE_DE

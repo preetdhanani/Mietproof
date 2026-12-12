@@ -3,6 +3,7 @@ import { Sidebar } from './components/Sidebar'
 import { ChatArea } from './components/ChatArea'
 import { AnswerBody } from './components/AnswerBody'
 import { DiagnosePanel, type TabId } from './components/diagnose/DiagnosePanel'
+import { Drawer } from './components/Drawer'
 import { useSessions } from './hooks/useSessions'
 import { useLiveRun } from './hooks/useLiveRun'
 import { askStream } from './api'
@@ -92,17 +93,6 @@ export default function App() {
 
   const stop = useCallback(() => abort.current?.abort(), [])
 
-  // Drawers are modal below their breakpoint: focus moves in, Tab stays
-  // inside, Escape closes, and focus returns to wherever it came from.
-  const drawerRef = useRef<HTMLDivElement>(null)
-  const navDrawerRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    if (!drawerOpen && !navOpen) return
-    const previous = document.activeElement as HTMLElement | null
-    ;(drawerOpen ? drawerRef.current : navDrawerRef.current)?.focus()
-    return () => previous?.focus()
-  }, [drawerOpen, navOpen])
-
   // Escape also leaves wide mode - a full-screen state needs a keyboard exit.
   useEffect(() => {
     if (!wide) return
@@ -112,28 +102,6 @@ export default function App() {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [wide])
-
-  const trapKeys = (e: React.KeyboardEvent, container: HTMLDivElement | null, onClose: () => void) => {
-    if (e.key === 'Escape') {
-      e.stopPropagation()
-      onClose()
-      return
-    }
-    if (e.key !== 'Tab' || !container) return
-    const focusables = container.querySelectorAll<HTMLElement>(
-      'a[href], button:not([disabled]), textarea:not([disabled]), input, select, [tabindex]:not([tabindex="-1"])',
-    )
-    if (focusables.length === 0) return
-    const first = focusables[0]
-    const last = focusables[focusables.length - 1]
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault()
-      last.focus()
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault()
-      first.focus()
-    }
-  }
 
   const messages = active?.messages ?? []
   const assistants = messages.filter((m) => m.role === 'assistant')
@@ -209,53 +177,39 @@ export default function App() {
         <>
           <div className="hidden w-[540px] shrink-0 border-l border-zinc-800 xl:block">{panel(false)}</div>
           {drawerOpen && (
-            <div
-              className="fixed inset-0 z-40 flex justify-end xl:hidden"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Diagnose panel"
-              onKeyDown={(e) => trapKeys(e, e.currentTarget as HTMLDivElement, () => setDrawerOpen(false))}
+            <Drawer
+              label="Diagnose panel"
+              side="right"
+              className="xl:hidden"
+              panelClassName="w-full max-w-[600px] border-l border-zinc-800"
+              onClose={() => setDrawerOpen(false)}
             >
-              <button className="absolute inset-0 bg-black/60 animate-fade-in" aria-label="Close panel" onClick={() => setDrawerOpen(false)} />
-              <div
-                ref={drawerRef}
-                tabIndex={-1}
-                className="relative h-full w-full max-w-[600px] border-l border-zinc-800 shadow-2xl animate-fade-in outline-none"
-              >
-                {panel(true)}
-              </div>
-            </div>
+              {panel(true)}
+            </Drawer>
           )}
           {navOpen && (
-            <div
-              className="fixed inset-0 z-40 flex justify-start md:hidden"
-              role="dialog"
-              aria-modal="true"
-              aria-label="Conversations"
-              onKeyDown={(e) => trapKeys(e, e.currentTarget as HTMLDivElement, () => setNavOpen(false))}
+            <Drawer
+              label="Conversations"
+              side="left"
+              className="md:hidden"
+              panelClassName="w-64 border-r border-zinc-800"
+              onClose={() => setNavOpen(false)}
             >
-              <button className="absolute inset-0 bg-black/60 animate-fade-in" aria-label="Close conversations" onClick={() => setNavOpen(false)} />
-              <div
-                ref={navDrawerRef}
-                tabIndex={-1}
-                className="relative h-full w-64 border-r border-zinc-800 shadow-2xl animate-fade-in outline-none"
-              >
-                <Sidebar
-                  sessions={sessions}
-                  activeId={activeId}
-                  onSelect={(id) => {
-                    setActiveId(id)
-                    setNavOpen(false)
-                  }}
-                  onNew={() => {
-                    createSession()
-                    setNavOpen(false)
-                  }}
-                  onDelete={deleteSession}
-                  inDrawer
-                />
-              </div>
-            </div>
+              <Sidebar
+                sessions={sessions}
+                activeId={activeId}
+                onSelect={(id) => {
+                  setActiveId(id)
+                  setNavOpen(false)
+                }}
+                onNew={() => {
+                  createSession()
+                  setNavOpen(false)
+                }}
+                onDelete={deleteSession}
+                inDrawer
+              />
+            </Drawer>
           )}
         </>
       )}

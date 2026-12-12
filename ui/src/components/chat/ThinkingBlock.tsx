@@ -72,7 +72,7 @@ function GenerationBody({ stage }: { stage: TraceStage }) {
         first token after {fmtMs(stage.ttft_ms as number | undefined)} · finished in {fmtMs(stage.duration_ms)}
         {usage.prompt_tokens ? ` · ${fmtInt(usage.prompt_tokens)} tokens in, ${fmtInt(usage.completion_tokens)} out` : ''}
       </p>
-      {reasoning && <Reasoning text={reasoning} defaultOpen={false} />}
+      {reasoning && <Reasoning text={reasoning} label="reasoning" />}
       {!stage.verification_passed && failures.length > 0 && (
         <ul className="space-y-0.5 text-[11px] text-amber-300">
           {failures.map((f) => (
@@ -84,29 +84,18 @@ function GenerationBody({ stage }: { stage: TraceStage }) {
   )
 }
 
-function Reasoning({ text, defaultOpen }: { text: string; defaultOpen: boolean }) {
-  const [open, setOpen] = useState(defaultOpen)
-  return (
-    <div>
-      <button onClick={() => setOpen(!open)} className="text-[11px] text-zinc-400 hover:text-zinc-300">
-        {open ? 'Hide' : 'Show'} the model's reasoning
-      </button>
-      {open && <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap border-l-2 border-zinc-800 pl-2 italic leading-relaxed text-zinc-400">{text}</p>}
-    </div>
-  )
-}
-
-/** The model's live thinking, hidden behind a labeled toggle: reassurance first, machine poetry on demand. */
-function ThinkingTail({ text }: { text: string }) {
+/** The model's thinking behind a labeled toggle: reassurance first, machine
+ * poetry on demand. `limit` tails a live stream to its newest characters. */
+function Reasoning({ text, label, limit }: { text: string; label: string; limit?: number }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="mt-1">
       <button onClick={() => setOpen(!open)} className="text-[11px] text-zinc-400 hover:text-zinc-200">
-        {open ? 'Hide' : 'Show'} the model's thinking
+        {open ? 'Hide' : 'Show'} the model's {label}
       </button>
       {open && (
         <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-wrap border-l-2 border-zinc-800 pl-2 italic leading-relaxed text-zinc-400">
-          {tail(text, 480)}
+          {limit ? tail(text, limit) : text}
         </p>
       )}
     </div>
@@ -232,7 +221,7 @@ export function ThinkingBlock({
                   ? `writing the answer… ${fmtInt(draft.content.length)} characters (checked before it is shown)`
                   : 'reasoning…'}
               </p>
-              {draft.reasoning && <ThinkingTail text={draft.reasoning} />}
+              {draft.reasoning && <Reasoning text={draft.reasoning} label="thinking" limit={480} />}
             </Node>
           )}
           {live && caughtUp && !draft && (

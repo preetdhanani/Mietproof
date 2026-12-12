@@ -3,6 +3,7 @@ import { Activity, ArrowUp, Menu, Plus, Scale, Square } from 'lucide-react'
 import type { ChatMessage, ChatSession, LiveRun } from '../types'
 import type { TabId } from './diagnose/DiagnosePanel'
 import { MessageBubble } from './MessageBubble'
+import { EXAMPLES } from '../lib/examples'
 
 interface ChatAreaProps {
   session: ChatSession | null
@@ -22,15 +23,6 @@ interface ChatAreaProps {
   /** open the session drawer (mobile) */
   onOpenNav: () => void
 }
-
-// Four examples, each path glossed in plain words - the first screen should
-// not ask a newcomer to learn pipeline vocabulary to pick a card.
-const EXAMPLES: Array<{ question: string; path: string }> = [
-  { question: 'How much notice must I give before ending my lease?', path: 'gets a cited answer' },
-  { question: 'Can my landlord keep my deposit?', path: 'gets a cited answer' },
-  { question: 'What is the best pizza place in Berlin?', path: 'declined - not rental law' },
-  { question: 'Wie lange ist die Kündigungsfrist für meine Wohnung?', path: 'German question, English answer' },
-]
 
 export function ChatArea({ session, live, loading, hidden, replayId, onSubmit, onStop, onRetry, onInspect, onNew, onOpenPanel, onOpenNav }: ChatAreaProps) {
   const [input, setInput] = useState('')
@@ -185,7 +177,7 @@ export function ChatArea({ session, live, loading, hidden, replayId, onSubmit, o
               onChange={handleInput}
               onKeyDown={handleKeyDown}
               rows={1}
-              placeholder="Ask about German rental law… (English)"
+              placeholder="Ask about German rental law… (English or German)"
               className="flex-1 resize-none bg-transparent text-sm text-zinc-100 placeholder-zinc-400 focus:outline-none py-1.5 max-h-40"
               aria-label="Your question"
             />

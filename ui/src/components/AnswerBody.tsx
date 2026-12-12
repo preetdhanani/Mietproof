@@ -3,6 +3,7 @@ import { Check, Copy, ExternalLink, Info, Languages, ShieldAlert, ShieldCheck } 
 import ReactMarkdown, { type Components } from 'react-markdown'
 import type { AskResponse } from '../types'
 import { para } from '../lib/text'
+import { STARTERS } from '../lib/examples'
 
 const BEHAVIOR_LABELS: Record<string, { label: string; className: string; icon: 'ok' | 'alert' | 'info' }> = {
   answer: { label: 'verified answer', className: 'border-emerald-500/25 text-emerald-300', icon: 'ok' },
@@ -10,12 +11,6 @@ const BEHAVIOR_LABELS: Record<string, { label: string; className: string; icon: 
   german_input: { label: 'answered in German', className: 'border-emerald-500/25 text-emerald-300', icon: 'info' },
   refusal: { label: 'not verified - nearest paragraphs', className: 'border-rose-500/25 text-rose-300', icon: 'alert' },
 }
-
-/** In-scope starters offered after a decline, so recovery is one click. */
-const RECOVERY_EXAMPLES = [
-  'How much notice must I give before ending my lease?',
-  'Can my landlord keep my deposit?',
-]
 
 /** [n] markers in the answer become links to their source card below. */
 const mdComponents: Components = {
@@ -84,7 +79,7 @@ export function AnswerBody({ response, content, onAsk }: { response: AskResponse
         <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-2.5">
           <p className="text-[11px] text-zinc-400">Try one of these instead:</p>
           <div className="mt-1.5 flex flex-col items-start gap-1">
-            {RECOVERY_EXAMPLES.map((q) => (
+            {STARTERS.map((q) => (
               <button
                 key={q}
                 onClick={() => onAsk(q)}

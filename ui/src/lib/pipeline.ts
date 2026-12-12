@@ -42,7 +42,7 @@ export const STEPS: StepDef[] = [
   {
     id: 'llm',
     label: 'LLM',
-    explain: 'The model reasons, then writes an English answer citing chunks as [1], [2]…',
+    explain: 'The model reasons, then answers in the language of the question, citing chunks as [1], [2]…',
   },
   {
     id: 'verify',

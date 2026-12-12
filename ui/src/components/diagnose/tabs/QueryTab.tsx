@@ -1,11 +1,10 @@
 import { Loader2 } from 'lucide-react'
 import type { DiagnoseData } from '../data'
 import { findStage } from '../data'
-import { Callout, Card, Empty, Mono, Pill, Section } from '../ui'
+import { Card, Empty, Mono, Pill, Section } from '../ui'
 import { fmtInt } from '../../../lib/text'
 
 export function QueryTab({ data }: { data: DiagnoseData }) {
-  const german = findStage(data.trace, 'german_input_detection')
   const rewrite = findStage(data.trace, 'follow_up_rewrite')
   const rewritten = findStage(data.trace, 'follow_up_rewrite_result')
   const enrichment = findStage(data.trace, 'query_enrichment')
@@ -13,19 +12,6 @@ export function QueryTab({ data }: { data: DiagnoseData }) {
   const dense = findStage(data.trace, 'dense_retrieval')
   const question = data.trace?.question ?? ''
 
-  if (german) {
-    return (
-      <div className="space-y-4">
-        <Section title="Question">
-          <Mono>{question}</Mono>
-        </Section>
-        <Callout tone="warn" title="German input detected">
-          Umlauts plus German stop words fired the language heuristic. The assistant answers in English only, so it
-          returns a fixed reply pointing to the official German text - no search, no LLM call, no tokens spent.
-        </Callout>
-      </div>
-    )
-  }
   if (!enrichment && !rewrite) return <Empty>Waiting for the backend to read the question…</Empty>
 
   const added = [...new Set((enrichment?.terms_added ?? []) as string[])]
