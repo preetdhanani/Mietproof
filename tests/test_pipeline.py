@@ -63,7 +63,7 @@ def make_pipeline(
         floor=floor,
     )
 
-    def fake_generate(prompt, on_delta=None):
+    def fake_generate(prompt, on_delta=None, language="en"):
         content = fake_chat_completion(None, [{"role": "user", "content": prompt}])["choices"][0][
             "message"
         ]["content"]
@@ -96,13 +96,23 @@ def test_disclaimer_constant_is_not_legal_advice() -> None:
     assert "not legal advice" in DISCLAIMER
 
 
-def test_german_input_gets_fixed_template(retriever) -> None:
-    pipe, calls = make_pipeline(retriever, responses=[GOOD_ANSWER])
+def test_german_question_gets_german_answer(retriever) -> None:
+    # The stub's answer carries no [n] refs, so verification passes regardless
+    # of which chunks the German query ranks first.
+    pipe, calls = make_pipeline(retriever, responses=["Die Miete bleibt gleich."])
     result = pipe.ask("Wie viel Kündigung muss ich bei meiner Wohnung einhalten?", request_id="r2")
     assert result.behavior == "german_input"
-    assert "English" in result.answer
-    assert "gesetze-im-internet.de" in result.answer
-    assert calls == [], "no LLM call for German input"
+    assert len(calls) == 1, "the LLM answers German questions"
+    assert "Answer in German" in calls[0]["messages"][-1]["content"]
+    assert result.disclaimer.startswith("Dies ist allgemeine gesetzliche Information")
+
+
+def test_german_out_of_scope_gets_german_decline(retriever) -> None:
+    pipe, calls = make_pipeline(retriever, floor=1.0, responses=[GOOD_ANSWER])
+    result = pipe.ask("Was ist das beste Restaurant in Berlin?", request_id="r2b")
+    assert result.behavior == "out_of_scope"
+    assert "außerhalb" in result.answer
+    assert calls == [], "no LLM call below the floor"
 
 
 def test_looks_german_heuristic() -> None:

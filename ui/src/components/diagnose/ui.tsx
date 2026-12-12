@@ -20,7 +20,7 @@ export function Section({
       <header className="flex items-end gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-zinc-400">{title}</h3>
-          {hint && <p className="mt-0.5 text-xs leading-relaxed text-zinc-500">{hint}</p>}
+          {hint && <p className="mt-0.5 text-xs leading-relaxed text-zinc-400">{hint}</p>}
         </div>
         {actions}
       </header>
@@ -36,9 +36,9 @@ export function Card({ children, className = '' }: { children: ReactNode; classN
 export function Stat({ label, value, sub }: { label: string; value: ReactNode; sub?: ReactNode }) {
   return (
     <div className="min-w-0 rounded-xl border border-zinc-800 bg-zinc-900/50 px-3 py-2.5">
-      <div className="text-[11px] text-zinc-500">{label}</div>
+      <div className="text-[11px] text-zinc-400">{label}</div>
       <div className="mt-0.5 truncate font-mono text-base font-medium tabular-nums text-zinc-100">{value}</div>
-      {sub && <div className="mt-0.5 truncate text-[11px] text-zinc-500">{sub}</div>}
+      {sub && <div className="mt-0.5 truncate text-[11px] text-zinc-400">{sub}</div>}
     </div>
   )
 }
@@ -74,7 +74,7 @@ export function Mono({ children, className = '' }: { children: ReactNode; classN
 
 export function Pill({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1 rounded-md border border-zinc-700/80 bg-zinc-800/70 px-1.5 py-px font-mono text-[10px] text-zinc-300 ${className}`}>
+    <span className={`inline-flex items-center gap-1 rounded-md border border-zinc-700/80 bg-zinc-800/70 px-1.5 py-px font-mono text-[11px] text-zinc-300 ${className}`}>
       {children}
     </span>
   )
@@ -98,26 +98,43 @@ export function Legend({ items }: { items: Array<{ color: string; label: string;
   )
 }
 
+const STATUS_LABELS: Record<StepStatus, string> = {
+  done: 'passed',
+  warn: 'warning',
+  fail: 'failed',
+  running: 'running',
+  skipped: 'skipped',
+  pending: 'pending',
+}
+
 export function StatusIcon({ status, className = 'h-3.5 w-3.5' }: { status: StepStatus; className?: string }) {
-  switch (status) {
-    case 'done':
-      return <CheckCircle2 className={`${className} text-emerald-400`} />
-    case 'warn':
-      return <AlertTriangle className={`${className} text-amber-400`} />
-    case 'fail':
-      return <XCircle className={`${className} text-rose-400`} />
-    case 'running':
-      return <Loader2 className={`${className} animate-spin text-zinc-200`} />
-    case 'skipped':
-      return <MinusCircle className={`${className} text-zinc-600`} />
-    default:
-      return <Circle className={`${className} text-zinc-700`} />
-  }
+  const icon = (() => {
+    switch (status) {
+      case 'done':
+        return <CheckCircle2 className={`${className} text-emerald-400`} />
+      case 'warn':
+        return <AlertTriangle className={`${className} text-amber-400`} />
+      case 'fail':
+        return <XCircle className={`${className} text-rose-400`} />
+      case 'running':
+        return <Loader2 className={`${className} animate-spin text-zinc-200`} />
+      case 'skipped':
+        return <MinusCircle className={`${className} text-zinc-600`} />
+      default:
+        return <Circle className={`${className} text-zinc-700`} />
+    }
+  })()
+  return (
+    <span className="inline-flex items-center">
+      {icon}
+      <span className="sr-only">{STATUS_LABELS[status]}</span>
+    </span>
+  )
 }
 
 export function Empty({ children }: { children: ReactNode }) {
   return (
-    <div className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-xs leading-relaxed text-zinc-500">
+    <div className="rounded-xl border border-dashed border-zinc-800 px-4 py-8 text-center text-xs leading-relaxed text-zinc-400">
       {children}
     </div>
   )

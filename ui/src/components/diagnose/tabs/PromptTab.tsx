@@ -69,7 +69,7 @@ function Composition({ system, sections, promptTokens }: { system: string; secti
         ))}
       </div>
       <Legend items={byCat.map((c) => ({ color: COLOR[c.id], label: `${c.label} ≈${fmtInt(approxTokens(c.chars))}` }))} />
-      <p className="text-[11px] text-zinc-500">
+      <p className="text-[11px] text-zinc-400">
         Section sizes are estimated at ~4 characters per token.
         {promptTokens ? ` The endpoint reported ${fmtInt(promptTokens)} prompt tokens in total.` : ''}
       </p>
@@ -125,7 +125,7 @@ function PromptView({ stage, promptTokens }: { stage: TraceStage; promptTokens?:
             <div className="flex items-center gap-2 border-b border-zinc-800 px-3 py-1.5">
               <span className="h-2 w-2 rounded-[2px]" style={{ background: COLOR.system }} />
               <span className="font-mono text-[11px] text-zinc-300">system</span>
-              <span className="ml-auto font-mono text-[10px] text-zinc-500">≈{fmtInt(approxTokens(system.length))} tokens</span>
+              <span className="ml-auto font-mono text-[11px] text-zinc-400">≈{fmtInt(approxTokens(system.length))} tokens</span>
             </div>
             <details className="group">
               <summary className="cursor-pointer px-3 py-2 text-[11px] text-zinc-400 hover:text-zinc-200">
@@ -140,25 +140,29 @@ function PromptView({ stage, promptTokens }: { stage: TraceStage; promptTokens?:
           <Card className="overflow-hidden">
             <div className="flex items-center gap-2 border-b border-zinc-800 px-3 py-1.5">
               <span className="font-mono text-[11px] text-zinc-300">user</span>
-              <span className="ml-auto font-mono text-[10px] text-zinc-500">{sections.length} parts</span>
+              <span className="ml-auto font-mono text-[11px] text-zinc-400">{sections.length} parts</span>
             </div>
             <div className="space-y-1 p-2">
               {sections.map((s, i) =>
                 s.kind === 'scaffold' ? (
-                  <p key={i} className="px-2 font-mono text-[10px] text-zinc-500">
+                  <p key={i} className="px-2 font-mono text-[11px] text-zinc-400">
                     {s.text.trim()}
                   </p>
                 ) : s.kind === 'rules' ? (
-                  <details key={i} className="rounded-md border-l-2 bg-zinc-950/60 px-2.5 py-1.5" style={{ borderColor: COLOR.rules }}>
+                  <details key={i} className="rounded-md border border-zinc-800 bg-zinc-950/60 px-2.5 py-1.5">
                     <summary className="cursor-pointer text-[11px] text-zinc-400">
+                      <span className="mr-1.5 inline-block h-2 w-2 rounded-[2px] align-middle" style={{ background: COLOR.rules }} />
                       answer rules (same text as the system message) · ≈{fmtInt(approxTokens(s.text.length))} tokens
                     </summary>
                     <pre className="mt-1 max-h-60 overflow-auto whitespace-pre-wrap font-mono text-[11px] text-zinc-400">{s.text}</pre>
                   </details>
                 ) : (
-                  <div key={i} className="rounded-md border-l-2 bg-zinc-950/60 px-2.5 py-1.5" style={{ borderColor: COLOR[categoryOf(s.kind)] }}>
-                    <div className="mb-0.5 flex items-center justify-between font-mono text-[10px] text-zinc-500">
-                      <span>{s.label}</span>
+                  <div key={i} className="rounded-md border border-zinc-800 bg-zinc-950/60 px-2.5 py-1.5">
+                    <div className="mb-0.5 flex items-center justify-between font-mono text-[11px] text-zinc-400">
+                      <span className="flex items-center gap-1.5">
+                        <span className="inline-block h-2 w-2 rounded-[2px]" style={{ background: COLOR[categoryOf(s.kind)] }} />
+                        {s.label}
+                      </span>
                       <span>≈{fmtInt(approxTokens(s.text.length))} tokens</span>
                     </div>
                     <p className="whitespace-pre-wrap text-[11px] leading-relaxed text-zinc-300">{s.text.trim()}</p>
@@ -217,7 +221,7 @@ export function AttemptPicker({
           </button>
         ))}
       </div>
-      {note && <span className="text-[11px] text-zinc-500">{note}</span>}
+      {note && <span className="text-[11px] text-zinc-400">{note}</span>}
     </div>
   )
 }

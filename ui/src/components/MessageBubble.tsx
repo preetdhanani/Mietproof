@@ -1,18 +1,11 @@
 import { useMemo } from 'react'
 import { useReveal } from '../hooks/useReveal'
-import { ExternalLink, Info, Scale, ShieldAlert, ShieldCheck, XCircle } from 'lucide-react'
-import ReactMarkdown from 'react-markdown'
+import { CircleSlash, Scale, XCircle } from 'lucide-react'
 import type { ChatMessage, LiveRun } from '../types'
 import { stepStates, type StepId } from '../lib/pipeline'
-import { para } from '../lib/text'
+import { describeError } from '../api'
 import { ThinkingBlock } from './chat/ThinkingBlock'
-
-const BEHAVIOR_LABELS: Record<string, { label: string; className: string; icon: 'ok' | 'alert' }> = {
-  answer: { label: 'verified answer', className: 'border-emerald-500/25 text-emerald-300', icon: 'ok' },
-  out_of_scope: { label: 'outside rental law', className: 'border-amber-500/25 text-amber-300', icon: 'alert' },
-  german_input: { label: 'German input', className: 'border-zinc-600 text-zinc-300', icon: 'alert' },
-  refusal: { label: 'not verified - nearest paragraphs', className: 'border-rose-500/25 text-rose-300', icon: 'alert' },
-}
+import { AnswerBody } from './AnswerBody'
 
 interface MessageBubbleProps {
   message: ChatMessage
@@ -20,6 +13,13 @@ interface MessageBubbleProps {
   live: LiveRun | null
   /** this is the answer to the question just asked: replay its steps before showing it */
   replay: boolean
+  /** a request is running somewhere, so retries wait */
+  busy: boolean
+  onRetry: (messageId: string) => void
+  /** stop the request running for this message */
+  onStop: () => void
+  /** ask a new question from inside this message (the decline's way back) */
+  onAsk: (question: string) => void
   onInspect: (step: StepId | 'overview') => void
 }
 
@@ -31,7 +31,19 @@ function AssistantAvatar() {
   )
 }
 
-export function MessageBubble({ message, live, replay, onInspect }: MessageBubbleProps) {
+function RetryButton({ onRetry, busy }: { onRetry: () => void; busy: boolean }) {
+  return (
+    <button
+      onClick={onRetry}
+      disabled={busy}
+      className="mt-2 rounded-lg border border-zinc-600 px-2.5 py-1 text-xs font-medium text-zinc-100 transition-colors hover:border-zinc-400 disabled:opacity-40"
+    >
+      Ask again
+    </button>
+  )
+}
+
+export function MessageBubble({ message, live, replay, busy, onRetry, onStop, onAsk, onInspect }: MessageBubbleProps) {
   const trace = live?.trace ?? message.response?.trace ?? message.liveTrace ?? null
   const finished = Boolean(message.response)
   const failed = Boolean(message.error)
@@ -45,6 +57,7 @@ export function MessageBubble({ message, live, replay, onInspect }: MessageBubbl
     () => stepStates(trace, finished, failed, isLive && live?.streaming !== null),
     [trace, finished, failed, isLive, live?.streaming],
   )
+  const failure = message.error ? describeError(message.error, message.errorStatus) : null
 
   if (message.role === 'user') {
     return (
@@ -57,7 +70,6 @@ export function MessageBubble({ message, live, replay, onInspect }: MessageBubbl
   }
 
   const response = message.response
-  const behavior = response ? BEHAVIOR_LABELS[response.behavior] : null
 
   return (
     <div className="flex px-4 py-3 animate-fade-up">
@@ -76,66 +88,33 @@ export function MessageBubble({ message, live, replay, onInspect }: MessageBubbl
               animate={!reveal.skipped && (reveal.animating || (replay && isLive && !failed))}
               failed={failed}
               onSkip={reveal.skip}
+              onStop={isLive ? onStop : undefined}
               onOpen={onInspect}
             />
           )}
 
-          {message.error && (
-            <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
-              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
-              <span>{message.error}</span>
-            </div>
-          )}
-
-          {response && answerVisible && (
-            <div className="space-y-3 animate-fade-up">
-              {behavior && (
-                <span className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] ${behavior.className}`}>
-                  {behavior.icon === 'ok' ? <ShieldCheck className="h-3 w-3" /> : <ShieldAlert className="h-3 w-3" />}
-                  {behavior.label}
-                </span>
-              )}
-              <div className="answer-markdown text-sm leading-relaxed text-zinc-200">
-                <ReactMarkdown>{message.content}</ReactMarkdown>
+          {message.stopped && !failed && (
+            <div className="flex items-start gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-3 text-sm text-zinc-300" role="status">
+              <CircleSlash className="mt-0.5 h-4 w-4 shrink-0 text-zinc-400" />
+              <div className="min-w-0">
+                <p>Stopped. You cancelled this request.</p>
+                <RetryButton onRetry={() => onRetry(message.id)} busy={busy} />
               </div>
-
-              {response.gap_note && (
-                <div className="flex gap-2 rounded-lg border border-amber-500/20 bg-amber-500/5 p-2.5">
-                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-400" />
-                  <p className="text-[11px] leading-relaxed text-zinc-400">{response.gap_note}</p>
-                </div>
-              )}
-
-              {response.citations.length > 0 && (
-                <div className="space-y-1.5">
-                  <p className="text-[10px] font-medium uppercase tracking-wider text-zinc-500">Sources</p>
-                  <div className="grid gap-1.5 sm:grid-cols-2">
-                    {response.citations.map((c) => (
-                      <a
-                        key={`${c.index}-${c.paragraph}-${c.absatz}`}
-                        href={c.deep_link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="group block rounded-lg border border-zinc-800 bg-zinc-900/60 p-2.5 transition-colors hover:border-zinc-600"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span className="rounded bg-zinc-700/80 px-1 font-mono text-[10px] text-zinc-100">[{c.index}]</span>
-                          <span className="font-mono text-[11px] text-zinc-200">{para(c.paragraph, c.absatz)} BGB</span>
-                          <ExternalLink className="ml-auto h-3 w-3 text-zinc-600 group-hover:text-zinc-300" />
-                        </div>
-                        <p className="mt-1.5 line-clamp-2 text-[11px] italic leading-relaxed text-zinc-400">„{c.german_text}"</p>
-                        {c.gloss_en && <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-zinc-500">{c.gloss_en}</p>}
-                      </a>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <p className="text-[10px] text-zinc-500">
-                {response.disclaimer} · Stand {response.corpus_stand_date}
-              </p>
             </div>
           )}
+
+          {failure && (
+            <div className="flex items-start gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200" role="alert">
+              <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
+              <div className="min-w-0">
+                <p>{failure.title}</p>
+                {failure.detail && <p className="mt-1 font-mono text-[11px] leading-relaxed text-rose-300/70">{failure.detail}</p>}
+                <RetryButton onRetry={() => onRetry(message.id)} busy={busy} />
+              </div>
+            </div>
+          )}
+
+          {response && answerVisible && <AnswerBody response={response} content={message.content} onAsk={onAsk} />}
         </div>
       </div>
     </div>

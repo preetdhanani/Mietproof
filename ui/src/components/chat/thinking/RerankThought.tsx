@@ -30,21 +30,21 @@ function Column({ title, color, rows, digits, empty, animate, side }: {
 }) {
   return (
     <div className="min-w-0">
-      <p className="mb-1 flex items-center gap-1.5 text-[10px] font-medium uppercase tracking-wider text-zinc-500">
+      <p className="mb-1 flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400">
         <span className="h-2 w-2 rounded-[2px]" style={{ background: color }} />
         {title}
       </p>
       {rows.length === 0 ? (
-        <p className="text-[11px] text-zinc-500">{empty}</p>
+        <p className="text-[11px] text-zinc-400">{empty}</p>
       ) : (
         <ol className="space-y-0.5">
           {rows.map((r, i) => {
             const a = anim(animate, side === 'left' ? 'animate-slide-in-left' : 'animate-slide-in-right', i * 90)
             return (
               <li key={`${r.paragraph}-${r.absatz}`} className={`flex items-center gap-1.5 ${a.className}`} style={a.style}>
-                <span className="w-3 text-right font-mono text-[10px] text-zinc-500">{i + 1}</span>
+                <span className="w-3 text-right font-mono text-[11px] text-zinc-400">{i + 1}</span>
                 <span className="truncate font-mono text-[11px] text-zinc-200">{para(r.paragraph, r.absatz)}</span>
-                <span className="ml-auto font-mono text-[10px] tabular-nums text-zinc-500">{r.score.toFixed(digits)}</span>
+                <span className="ml-auto font-mono text-[11px] tabular-nums text-zinc-400">{r.score.toFixed(digits)}</span>
               </li>
             )
           })}
@@ -98,27 +98,27 @@ export function RerankThought({ stage, trace, animate }: { stage: TraceStage; tr
           return (
             <li key={`${r.paragraph}-${r.absatz}`} className={selected ? '' : 'opacity-40'}>
               <div className={`flex items-center gap-2 ${row.className}`} style={row.style}>
-                <span className="w-3 text-right font-mono text-[10px] text-zinc-500">{i + 1}</span>
+                <span className="w-3 text-right font-mono text-[11px] text-zinc-400">{i + 1}</span>
                 <span className="w-[5.5rem] shrink-0 truncate font-mono text-[11px] text-zinc-100">{para(r.paragraph, r.absatz)}</span>
-                <span className="hidden w-24 shrink-0 gap-1 font-mono text-[10px] sm:flex">
+                <span className="hidden w-24 shrink-0 gap-1 font-mono text-[11px] sm:flex">
                   <span className={fromBm25 ? 'text-zinc-300' : 'text-zinc-600'}>BM25 {fromBm25 ? `#${r.arms!.bm25!.rank}` : '-'}</span>
                   <span className={fromDense ? 'text-zinc-300' : 'text-zinc-600'}>sem {fromDense ? `#${r.arms!.dense!.rank}` : '-'}</span>
                 </span>
                 <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-zinc-800">
                   <span className={`block h-full rounded-full ${bar.className}`} style={{ ...bar.style, width: `${(r.rrf_score / max) * 100}%`, background: ARM.fused }} />
                 </span>
-                <span className="w-11 shrink-0 text-right font-mono text-[10px] tabular-nums text-zinc-300">{r.rrf_score.toFixed(4)}</span>
-                <span className="flex w-14 shrink-0 items-center gap-0.5 text-[10px]">
+                <span className="w-11 shrink-0 text-right font-mono text-[11px] tabular-nums text-zinc-300">{r.rrf_score.toFixed(4)}</span>
+                <span className="flex w-14 shrink-0 items-center gap-0.5 text-[11px]">
                   {selected ? (
                     <>
                       <Check className="h-3 w-3 text-emerald-400" />
                       <span className="text-zinc-400">to LLM</span>
                     </>
                   ) : (
-                    <span className="text-zinc-500">dropped</span>
+                    <span className="text-zinc-400">dropped</span>
                   )}
                   {moved !== null && moved > 0 && <ArrowUp className="h-3 w-3 text-zinc-400" aria-label={`up ${moved}`} />}
-                  {moved !== null && moved < 0 && <ArrowDown className="h-3 w-3 text-zinc-500" aria-label={`down ${-moved}`} />}
+                  {moved !== null && moved < 0 && <ArrowDown className="h-3 w-3 text-zinc-400" aria-label={`down ${-moved}`} />}
                 </span>
               </div>
             </li>
@@ -126,7 +126,7 @@ export function RerankThought({ stage, trace, animate }: { stage: TraceStage; tr
         })}
       </ol>
       {sent > 0 && !fused.some((r) => r.selected && r.arms?.bm25) && bm25Rows.length > 0 && (
-        <p className={`text-[11px] text-zinc-500 ${note.className}`} style={note.style}>
+        <p className={`text-[11px] text-zinc-400 ${note.className}`} style={note.style}>
           The keyword hits ranked too low on meaning - none made the top {sent}.
         </p>
       )}

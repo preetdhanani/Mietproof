@@ -81,11 +81,17 @@ export function useSessions() {
   const active = sessions.find((s) => s.id === activeId) ?? null
 
   const createSession = useCallback(() => {
+    // "New chat" on an untouched chat just selects it - no empty-session litter.
+    const empty = sessions.find((s) => s.messages.length === 0)
+    if (empty) {
+      setActiveId(empty.id)
+      return empty
+    }
     const session = newSession()
     setSessions((prev) => [session, ...prev])
     setActiveId(session.id)
     return session
-  }, [])
+  }, [sessions])
 
   const deleteSession = useCallback(
     (id: string) => {

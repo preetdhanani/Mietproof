@@ -54,6 +54,15 @@ function SimilarityMap({ all, top }: { all: ParagraphCos[]; top: Row[] }) {
             const y = c + r * Math.sin(a)
             const k = rank.get(p.paragraph)
             const hot = k !== undefined
+            const tipContent = (
+              <>
+                <div className="font-medium text-zinc-100">
+                  {para(p.paragraph)} {k ? `· rank ${k}` : ''}
+                </div>
+                <div className="text-zinc-400">{p.heading}</div>
+                <div className="font-mono">cosine {p.cosine.toFixed(4)}</div>
+              </>
+            )
             return (
               <g key={p.paragraph}>
                 {hot && k! <= 5 && (
@@ -67,19 +76,13 @@ function SimilarityMap({ all, top }: { all: ParagraphCos[]; top: Row[] }) {
                   fillOpacity={hot ? 1 : 0.45}
                   stroke="#09090b"
                   strokeWidth={hot ? 2 : 0}
-                  onMouseMove={(e) =>
-                    tip.show(
-                      e,
-                      <>
-                        <div className="font-medium text-zinc-100">
-                          {para(p.paragraph)} {k ? `· rank ${k}` : ''}
-                        </div>
-                        <div className="text-zinc-400">{p.heading}</div>
-                        <div className="font-mono">cosine {p.cosine.toFixed(4)}</div>
-                      </>,
-                    )
-                  }
+                  tabIndex={hot ? 0 : undefined}
+                  role={hot ? 'img' : undefined}
+                  aria-label={hot ? `${para(p.paragraph)}, rank ${k}: ${p.heading}, cosine ${p.cosine.toFixed(4)}` : undefined}
+                  onMouseMove={(e) => tip.show(e, tipContent)}
                   onMouseLeave={tip.hide}
+                  onFocus={(e) => hot && tip.show(e, tipContent)}
+                  onBlur={tip.hide}
                 />
                 {hot && k! <= 5 && (
                   <text
@@ -111,14 +114,14 @@ function SimilarityMap({ all, top }: { all: ParagraphCos[]; top: Row[] }) {
             { color: NEUTRAL, label: 'other paragraphs', shape: 'dot' },
           ]}
         />
-        <span className="text-[10px] text-zinc-500">closer = more similar · angle only spreads the dots</span>
+        <span className="text-[11px] text-zinc-400">closer = more similar · angle only spreads the dots</span>
       </div>
       <ol className="mt-2 grid grid-cols-1 gap-x-4 gap-y-0.5 sm:grid-cols-2">
         {top.slice(0, 5).map((r, i) => (
           <li key={r.paragraph} className="flex items-baseline gap-1.5 text-[11px]">
-            <span className="font-mono text-zinc-500">{i + 1}</span>
+            <span className="font-mono text-zinc-400">{i + 1}</span>
             <span className="font-mono text-zinc-200">{para(r.paragraph)}</span>
-            <span className="truncate text-zinc-500">{r.heading}</span>
+            <span className="truncate text-zinc-400">{r.heading}</span>
           </li>
         ))}
       </ol>
@@ -155,7 +158,7 @@ function ScopeGate({ data }: { data: DiagnoseData }) {
             <div className="relative h-1.5 rounded-full bg-zinc-800">
               <div className="absolute inset-y-0 right-0 rounded-r-full bg-emerald-500/20" style={{ left: pos(threshold) }} />
               <div className="absolute -top-1.5 h-4.5 w-px bg-zinc-300" style={{ left: pos(threshold) }}>
-                <span className="absolute -top-4 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] text-zinc-400">
+                <span className="absolute -top-4 -translate-x-1/2 whitespace-nowrap font-mono text-[11px] text-zinc-400">
                   floor {threshold.toFixed(3)}
                 </span>
               </div>
@@ -164,7 +167,7 @@ function ScopeGate({ data }: { data: DiagnoseData }) {
                 style={{ left: pos(value) }}
               />
             </div>
-            <div className="mt-2 flex justify-between font-mono text-[10px] text-zinc-600">
+            <div className="mt-2 flex justify-between font-mono text-[11px] text-zinc-400">
               <span>{lo.toFixed(2)}</span>
               <span>answer zone →</span>
               <span>{hi.toFixed(2)}</span>
@@ -202,16 +205,16 @@ export function SemanticTab({ data }: { data: DiagnoseData }) {
       >
         <ol className="space-y-1.5 text-xs leading-relaxed text-zinc-300">
           <li>
-            <span className="mr-1.5 font-mono text-zinc-500">1</span>The embedding model turns the question into{' '}
+            <span className="mr-1.5 font-mono text-zinc-400">1</span>The embedding model turns the question into{' '}
             {dim ? `${dim} numbers` : 'a vector'}:
           </li>
           {typeof stage.embedded_text === 'string' && <Mono>{stage.embedded_text}</Mono>}
           <li>
-            <span className="mr-1.5 font-mono text-zinc-500">2</span>Each of the {String(stage.n_paragraphs ?? all.length)}{' '}
+            <span className="mr-1.5 font-mono text-zinc-400">2</span>Each of the {String(stage.n_paragraphs ?? all.length)}{' '}
             statute paragraphs was embedded the same way when the index was built.
           </li>
           <li>
-            <span className="mr-1.5 font-mono text-zinc-500">3</span>Similarity is the cosine of the angle between the
+            <span className="mr-1.5 font-mono text-zinc-400">3</span>Similarity is the cosine of the angle between the
             vectors. All vectors have length 1, so it is just the dot product:
           </li>
         </ol>
@@ -235,7 +238,7 @@ export function SemanticTab({ data }: { data: DiagnoseData }) {
         <Card className="divide-y divide-zinc-800/70">
           {rows.map((r, i) => (
             <div key={r.paragraph} className="flex items-center gap-3 px-3 py-2">
-              <span className="w-5 font-mono text-[10px] text-zinc-500">#{i + 1}</span>
+              <span className="w-5 font-mono text-[11px] text-zinc-400">#{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline gap-2">
                   <span className="shrink-0 font-mono text-[11px] text-zinc-200">{para(r.paragraph)}</span>
@@ -248,13 +251,13 @@ export function SemanticTab({ data }: { data: DiagnoseData }) {
               <div className="w-20 text-right">
                 <div className="font-mono text-[11px] tabular-nums text-zinc-100">{r.paragraph_cosine.toFixed(4)}</div>
                 {r.best_chunk_cosine !== null && (
-                  <div className="font-mono text-[10px] tabular-nums text-zinc-500">chunk {r.best_chunk_cosine.toFixed(4)}</div>
+                  <div className="font-mono text-[11px] tabular-nums text-zinc-400">chunk {r.best_chunk_cosine.toFixed(4)}</div>
                 )}
               </div>
             </div>
           ))}
         </Card>
-        <p className="text-[11px] text-zinc-500">Bars are scaled from the lowest to the highest cosine in the index ({min.toFixed(3)}-{max.toFixed(3)}), so small differences stay visible.</p>
+        <p className="text-[11px] text-zinc-400">Bars are scaled from the lowest to the highest cosine in the index ({min.toFixed(3)}-{max.toFixed(3)}), so small differences stay visible.</p>
       </Section>
 
       <ScopeGate data={data} />

@@ -49,6 +49,7 @@ SESSION_TTL_SECONDS = 30 * 60
 SESSION_MAX_EXCHANGES = 3
 
 DISCLAIMER = "This is general statutory information, not legal advice."
+DISCLAIMER_DE = "Dies ist allgemeine gesetzliche Information, keine Rechtsberatung."
 
 GERMAN_STOP_WORDS = (
     "und",
@@ -89,11 +90,18 @@ GERMAN_STOP_WORDS = (
 )
 GERMAN_CHARS = re.compile(r"[äöüßÄÖÜ]")
 
-GERMAN_RESPONSE_TEMPLATE = (
-    "This assistant answers in English only. Your question appears to be in "
-    "German. For the German original of the relevant provisions, see "
-    "https://www.gesetze-im-internet.de/bgb/ (BGB, Mietrecht: §§ 535-580a). "
-    "You are welcome to ask your question again in English."
+LANGUAGE_DIRECTIVE_DE = (
+    "\nLanguage: The question is in German. Answer in German - plain, "
+    "practical German for a tenant or landlord. Every other rule stays: "
+    "cite with [n], quote German statutory text exactly in double quotation "
+    "marks, never emit § numbers."
+)
+
+OUT_OF_SCOPE_TEMPLATE_DE = (
+    "Diese Frage liegt außerhalb dessen, was dieser Assistent abdeckt. "
+    "Er beantwortet Fragen zu deutschem Mietrecht ({laws}, §§ 535-580a BGB): "
+    "{listing}. Bitte stellen Sie Ihre Frage zu einem dieser Themen - auf "
+    "Deutsch oder auf Englisch."
 )
 
 
@@ -112,6 +120,7 @@ class AskResult:
     stand_date: str
     request_id: str
     behavior: str  # "answer" | "out_of_scope" | "german_input" | "refusal"
+    disclaimer: str = DISCLAIMER
     gap_note: str | None = None
     verification: VerificationResult | None = None
     retrieved: list[dict] = field(default_factory=list)
@@ -223,21 +232,16 @@ class Pipeline:
     ) -> AskResult:
         if collector is not None:
             collector.mark()  # time stages from here, not from queueing for a worker
-        if looks_german(question):
-            if collector is not None:
-                collector.add(
-                    "german_input_detection",
-                    {
-                        "question": question,
-                        "note": "umlaut/stop-word heuristic fired - fixed template, no LLM call",
-                    },
-                )
-            return AskResult(
-                answer=GERMAN_RESPONSE_TEMPLATE,
-                citations=[],
-                stand_date=self.stand_date,
-                request_id=request_id,
-                behavior="german_input",
+        # Language follows the question: German in, German out. The corpus is
+        # German, so a German question is the easy case - BM25 matches directly.
+        language = "de" if looks_german(question) else "en"
+        if language == "de" and collector is not None:
+            collector.add(
+                "german_input_detection",
+                {
+                    "question": question,
+                    "note": "German detected - the answer will be in German",
+                },
             )
 
         working_query = question
@@ -296,7 +300,7 @@ class Pipeline:
                 collector, confidence, floor, floor is None or confidence >= floor, components
             )
         if floor is not None and chunks and confidence < floor:
-            result = self._out_of_scope(request_id, chunks)
+            result = self._out_of_scope(request_id, chunks, language=language)
             result.usage = total_usage  # a follow-up rewrite may have spent tokens
             if collector is not None:
                 collector.add(
@@ -313,12 +317,14 @@ class Pipeline:
         feedback: str | None = None
         while True:
             attempts += 1
-            sections = self._prompt_sections(question, chunks, gap_entry, feedback=feedback)
+            sections = self._prompt_sections(
+                question, chunks, gap_entry, feedback=feedback, language=language
+            )
             prompt = "\n".join(section["text"] for section in sections)
             if collector is not None:
                 trace_prompt(
                     collector,
-                    self._messages(prompt),
+                    self._messages(prompt, language),
                     sections,
                     chunks,
                     self._gap_note(gap_entry),
@@ -326,10 +332,10 @@ class Pipeline:
                 )
                 collector.mark()
                 batcher = DeltaBatcher(collector, attempts)
-                answer, info = self._generate(prompt, on_delta=batcher.push)
+                answer, info = self._generate(prompt, on_delta=batcher.push, language=language)
                 batcher.flush()
             else:
-                answer, info = self._generate(prompt)
+                answer, info = self._generate(prompt, language=language)
             _add_usage(total_usage, info.get("usage") or {})
             verification = verify_answer(answer, chunks, self.paragraphs)
             if collector is not None:
@@ -361,7 +367,10 @@ class Pipeline:
             citations=[c.to_json() for c in citations],
             stand_date=self.stand_date,
             request_id=request_id,
-            behavior="answer",
+            # A German question keeps its own behavior so the UI can name the
+            # language; the answer itself went through the same verification.
+            behavior="german_input" if language == "de" else "answer",
+            disclaimer=DISCLAIMER_DE if language == "de" else DISCLAIMER,
             gap_note=self._gap_note(gap_entry),
             verification=verification,
             retrieved=[c.to_json() for c in chunks],
@@ -413,19 +422,26 @@ class Pipeline:
             f"{gap_entry['what_the_statute_regulates']} {gap_entry['what_is_governed_elsewhere']}"
         )
 
-    def _out_of_scope(self, request_id: str, chunks: list[ScoredChunk]) -> AskResult:
+    def _out_of_scope(
+        self, request_id: str, chunks: list[ScoredChunk], language: str = "en"
+    ) -> AskResult:
         topics = covered_topics(self.annotations, self.laws)
         listing = ", ".join(topics)
-        return AskResult(
-            answer=(
+        if language == "de":
+            answer = OUT_OF_SCOPE_TEMPLATE_DE.format(laws=", ".join(self.laws), listing=listing)
+        else:
+            answer = (
                 "This question appears to be outside what this assistant covers. "
                 f"It answers questions about German rental law ({', '.join(self.laws)}, "
                 f"§§ 535-580a BGB): {listing}. Please ask a question within these topics."
-            ),
+            )
+        return AskResult(
+            answer=answer,
             citations=[],
             stand_date=self.stand_date,
             request_id=request_id,
             behavior="out_of_scope",
+            disclaimer=DISCLAIMER_DE if language == "de" else DISCLAIMER,
             retrieved=[c.to_json() for c in chunks],
         )
 
@@ -463,6 +479,7 @@ class Pipeline:
         chunks: list[ScoredChunk],
         gap_entry: dict | None,
         feedback: str | None = None,
+        language: str = "en",
     ) -> list[dict]:
         """The user message as labelled parts; joined with newlines they are
         the exact text sent to the LLM."""
@@ -470,6 +487,8 @@ class Pipeline:
             {"kind": "rules", "label": "answer rules", "text": self.answer_prompt},
             {"kind": "scaffold", "label": "", "text": "\nRetrieved chunks:"},
         ]
+        if language == "de":
+            sections.append({"kind": "rules", "label": "language", "text": LANGUAGE_DIRECTIVE_DE})
         for chunk in chunks:
             heading = self.paragraphs.get(chunk.paragraph, {}).get("heading", "")
             label = f"[{chunk.index}] § {chunk.paragraph}"
@@ -506,18 +525,21 @@ class Pipeline:
         )
         return sections
 
-    def _messages(self, prompt: str) -> list[dict]:
+    def _messages(self, prompt: str, language: str = "en") -> list[dict]:
+        system = self.answer_prompt
+        if language == "de":
+            system += LANGUAGE_DIRECTIVE_DE
         return [
-            {"role": "system", "content": self.answer_prompt},
+            {"role": "system", "content": system},
             {"role": "user", "content": prompt},
         ]
 
-    def _generate(self, prompt: str, on_delta=None) -> tuple[str, dict]:
+    def _generate(self, prompt: str, on_delta=None, language: str = "en") -> tuple[str, dict]:
         """One LLM call. Streams through ``on_delta(kind, text)`` when given.
         Returns the answer and call info: usage (estimated at ~4 characters
         per token when the endpoint reports none, so the budget still
         counts), reasoning, ttft_ms."""
-        messages = self._messages(prompt)
+        messages = self._messages(prompt, language)
         if on_delta is not None:
             streamed = chat_completion_stream(
                 self.generator, messages, on_delta, **GENERATION_PARAMS

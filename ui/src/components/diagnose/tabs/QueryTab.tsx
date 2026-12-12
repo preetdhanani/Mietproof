@@ -48,7 +48,7 @@ export function QueryTab({ data }: { data: DiagnoseData }) {
           <Card className="space-y-2 p-3">
             {((rewrite.history_used ?? []) as Array<{ role: string; content: string }>).map((m, i) => (
               <p key={i} className="line-clamp-2 text-xs text-zinc-400">
-                <span className="font-mono text-zinc-500">{m.role}</span> {m.content}
+                <span className="font-mono text-zinc-400">{m.role}</span> {m.content}
               </p>
             ))}
             {!rewritten && (
@@ -58,7 +58,7 @@ export function QueryTab({ data }: { data: DiagnoseData }) {
             )}
             {rewritten && (
               <div className="border-t border-zinc-800 pt-2">
-                <p className="text-[11px] text-zinc-500">
+                <p className="text-[11px] text-zinc-400">
                   Rewritten by the LLM
                   {(rewritten.usage as { total_tokens?: number } | undefined)?.total_tokens
                     ? ` · ${fmtInt((rewritten.usage as { total_tokens: number }).total_tokens)} tokens`
@@ -92,20 +92,22 @@ export function QueryTab({ data }: { data: DiagnoseData }) {
                   <span
                     key={t}
                     title={idf[t] ? `idf ${idf[t]} - rarer words weigh more` : 'not in the statute - adds nothing'}
+                    aria-label={`${t}${n > 1 ? `, ${n} times` : ''}${idf[t] ? `, idf ${idf[t]} - rarer words weigh more` : ' - not in the statute, adds nothing'}`}
+                    tabIndex={0}
                     className={`rounded-md border px-1.5 py-0.5 font-mono text-[11px] ${
-                      idf[t] ? 'border-zinc-600 bg-zinc-800 text-zinc-100' : 'border-zinc-800 text-zinc-500 line-through decoration-zinc-600'
+                      idf[t] ? 'border-zinc-600 bg-zinc-800 text-zinc-100' : 'border-zinc-800 text-zinc-400 line-through decoration-zinc-600'
                     }`}
                   >
                     {t}
-                    {n > 1 && <span className="ml-1 text-zinc-500">×{n}</span>}
+                    {n > 1 && <span className="ml-1 text-zinc-400">×{n}</span>}
                   </span>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-zinc-500">BM25 is not part of the configured backend.</p>
+              <p className="text-xs text-zinc-400">BM25 is not part of the configured backend.</p>
             )}
             {tokens.length > 0 && (
-              <p className="text-[11px] text-zinc-500">Struck-through words never appear in the statute, so they score 0.</p>
+              <p className="text-[11px] text-zinc-400">Struck-through words never appear in the statute, so they score 0.</p>
             )}
           </Card>
 
@@ -121,7 +123,7 @@ export function QueryTab({ data }: { data: DiagnoseData }) {
             <Mono>
               {added.length > 0 ? <EnrichedText text={embedded} added={added} /> : embedded}
             </Mono>
-            {added.length === 0 && <p className="text-[11px] text-zinc-500">No lexicon term matched this question.</p>}
+            {added.length === 0 && <p className="text-[11px] text-zinc-400">No lexicon term matched this question.</p>}
           </Card>
         </div>
       </Section>

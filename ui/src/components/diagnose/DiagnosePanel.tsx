@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, LocateFixed, Maximize2, Minimize2, Radio, X } from 'lucide-react'
 import type { ChatMessage, LiveRun } from '../../types'
-import { STEPS, stepStates, type StepId } from '../../lib/pipeline'
+import { STEPS, stepStates, type StepId, type StepState } from '../../lib/pipeline'
 import { fmtMs } from '../../lib/text'
 import type { DiagnoseData } from './data'
 import { StatusIcon } from './ui'
@@ -28,6 +28,32 @@ interface DiagnosePanelProps {
   focus?: { tab: TabId; nonce: number }
 }
 
+interface TabDef {
+  id: TabId
+  label: string
+  status?: StepState
+}
+
+function TabButton({ tab, active, wide, onClick }: { tab: TabDef; active: boolean; wide: boolean; onClick: () => void }) {
+  const idle = tab.status && (tab.status.status === 'pending' || tab.status.status === 'skipped')
+  return (
+    <button
+      onClick={onClick}
+      aria-current={active ? 'page' : undefined}
+      title={tab.status?.reason ?? tab.status?.def.explain}
+      className={`flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1.5 text-xs transition-colors ${
+        active ? 'bg-zinc-800 text-zinc-100' : idle ? 'text-zinc-400 hover:text-zinc-200' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
+      }`}
+    >
+      {tab.status && <StatusIcon status={tab.status.status} className="h-3 w-3" />}
+      <span>{tab.label}</span>
+      {tab.status && tab.status.stages.length > 0 && wide && (
+        <span className="font-mono text-[11px] text-zinc-400">{fmtMs(tab.status.durationMs)}</span>
+      )}
+    </button>
+  )
+}
+
 function Intro() {
   return (
     <div className="space-y-5">
@@ -39,7 +65,7 @@ function Intro() {
       <ol className="relative space-y-4 before:absolute before:bottom-2 before:left-[11px] before:top-2 before:w-px before:bg-zinc-800">
         {STEPS.map((s, i) => (
           <li key={s.id} className="relative flex gap-3">
-            <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-950 font-mono text-[10px] text-zinc-300">
+            <span className="relative z-10 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-950 font-mono text-[11px] text-zinc-300">
               {i + 1}
             </span>
             <div className="min-w-0 pt-0.5">
@@ -98,6 +124,14 @@ export function DiagnosePanel({ message, live, wide, onToggleWide, onClose, focu
     ...steps.map((s) => ({ id: s.def.id as TabId, label: s.def.label, status: s })),
   ]
 
+  // The rail reads in pipeline phases instead of eight undifferentiated peers.
+  const groups: Array<{ label: string; ids: TabId[] }> = [
+    { label: 'Retrieval', ids: ['query', 'bm25', 'semantic', 'fusion'] },
+    { label: 'Generation', ids: ['prompt', 'llm'] },
+    { label: 'Verification', ids: ['verify'] },
+  ]
+  const tabById = new Map(tabs.map((t) => [t.id, t]))
+
   return (
     <aside className="flex h-full flex-col bg-zinc-950">
       <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-zinc-800 px-4">
@@ -106,12 +140,12 @@ export function DiagnosePanel({ message, live, wide, onToggleWide, onClose, focu
         </div>
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-semibold leading-tight text-zinc-100">Diagnose</h2>
-          <p className="truncate text-[11px] leading-tight text-zinc-500">
+          <p className="truncate text-[11px] leading-tight text-zinc-400">
             {message ? (trace?.request_id ? `request ${trace.request_id}` : 'connecting…') : 'how the backend answers'}
           </p>
         </div>
         {isLive && (
-          <span className="flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+          <span className="flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
             <Radio className="h-3 w-3 animate-pulse" />
             live
           </span>
@@ -135,25 +169,21 @@ export function DiagnosePanel({ message, live, wide, onToggleWide, onClose, focu
 
       {message && (
         <nav ref={navRef} className="flex shrink-0 items-center gap-0.5 overflow-x-auto border-b border-zinc-800 px-2 py-1.5" aria-label="Pipeline steps">
-          {tabs.map((t) => {
-            const active = t.id === tab
-            const idle = t.status && (t.status.status === 'pending' || t.status.status === 'skipped')
+          {tabs
+            .filter((t) => t.id === 'overview')
+            .map((t) => (
+              <TabButton key={t.id} tab={t} active={t.id === tab} wide={wide} onClick={() => setPinned(t.id)} />
+            ))}
+          {groups.map((g) => {
+            const groupTabs = g.ids.map((id) => tabById.get(id)).filter((t): t is TabDef => Boolean(t))
+            if (groupTabs.length === 0) return null
             return (
-              <button
-                key={t.id}
-                onClick={() => setPinned(t.id)}
-                aria-current={active ? 'page' : undefined}
-                title={t.status?.reason ?? t.status?.def.explain}
-                className={`flex shrink-0 items-center gap-1 rounded-lg px-1.5 py-1.5 text-xs transition-colors ${
-                  active ? 'bg-zinc-800 text-zinc-100' : idle ? 'text-zinc-600 hover:text-zinc-400' : 'text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200'
-                }`}
-              >
-                {t.status && <StatusIcon status={t.status.status} className="h-3 w-3" />}
-                <span>{t.label}</span>
-                {t.status && t.status.stages.length > 0 && wide && (
-                  <span className="font-mono text-[10px] text-zinc-500">{fmtMs(t.status.durationMs)}</span>
-                )}
-              </button>
+              <span key={g.label} className="flex shrink-0 items-center gap-0.5 border-l border-zinc-800 pl-1.5 ml-1">
+                <span className="px-0.5 text-[11px] font-medium uppercase tracking-wider text-zinc-400">{g.label}</span>
+                {groupTabs.map((t) => (
+                  <TabButton key={t.id} tab={t} active={t.id === tab} wide={wide} onClick={() => setPinned(t.id)} />
+                ))}
+              </span>
             )
           })}
           {isLive && (
@@ -166,7 +196,7 @@ export function DiagnosePanel({ message, live, wide, onToggleWide, onClose, focu
               title="Jump to whichever step is running"
             >
               <LocateFixed className="h-3 w-3" />
-              <span className={wide ? '' : 'sr-only'}>{following ? 'following' : 'follow live'}</span>
+              <span>{following ? 'following' : 'follow live'}</span>
             </button>
           )}
         </nav>

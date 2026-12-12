@@ -110,7 +110,6 @@ export function stepStates(
     state.durationMs += stage.duration_ms ?? 0
     if (state.status === 'pending') state.status = 'done'
     if (stage.stage === 'out_of_scope_floor' && stage.passed === false) state.status = 'warn'
-    if (stage.stage === 'german_input_detection') state.status = 'warn'
     if (stage.stage.startsWith('generation_attempt_') && stage.verification_passed === false) state.status = 'warn'
     if (stage.stage === 'refusal') state.status = 'fail'
   }
@@ -119,20 +118,17 @@ export function stepStates(
   const rejected = stages.some((s) => s.stage.startsWith('generation_attempt_') && s.verification_passed === false)
   if (rejected && verify.status === 'pending' && !finished) verify.status = 'warn'
 
-  const german = stages.some((s) => s.stage === 'german_input_detection')
   const declined = stages.some((s) => s.stage === 'out_of_scope_response')
   const lastSeen = Math.max(-1, ...states.map((s, i) => (s.status !== 'pending' ? i : -1)))
   states.forEach((s, i) => {
     if (s.status !== 'pending') return
     if (finished) {
       s.status = 'skipped'
-      s.reason = german
-        ? 'German input gets a fixed reply - nothing is searched'
-        : declined
-          ? 'the scope gate declined the question, so the LLM was never called'
-          : s.def.id === 'bm25' || s.def.id === 'fusion'
-            ? 'not part of the configured retrieval backend'
-            : 'not needed for this request'
+      s.reason = declined
+        ? 'the scope gate declined the question, so the LLM was never called'
+        : s.def.id === 'bm25' || s.def.id === 'fusion'
+          ? 'not part of the configured retrieval backend'
+          : 'not needed for this request'
     } else if (failed) {
       s.status = i === lastSeen + 1 ? 'fail' : 'skipped'
       s.reason = 'the request failed before this step'
@@ -147,6 +143,28 @@ export function stepStates(
 
 export function attemptOf(stage: TraceStage): number {
   return parseInt(stage.stage.replace('generation_attempt_', ''), 10) || 1
+}
+
+/** Human labels for raw trace stage ids, shared by the feed and the Overview timeline. */
+const STAGE_TITLES: Record<string, string> = {
+  german_input_detection: 'Language check',
+  follow_up_rewrite: 'Follow-up detected',
+  follow_up_rewrite_result: 'Rewritten question',
+  query_enrichment: 'Understanding the question',
+  bm25_retrieval: 'Keyword search (BM25)',
+  dense_retrieval: 'Semantic search (embeddings)',
+  retrieval: 'Retrieval',
+  hybrid_fusion: 'Re-ranking (fusion)',
+  out_of_scope_floor: 'Scope gate',
+  out_of_scope_response: 'Declined',
+  prompt_assembly: 'Building the prompt',
+  citation_assembly: 'Verifying citations',
+  refusal: 'Refused',
+}
+
+export function stageTitle(stage: TraceStage): string {
+  if (stage.stage.startsWith('generation_attempt_')) return `LLM answer · attempt ${attemptOf(stage)}`
+  return STAGE_TITLES[stage.stage] ?? stage.stage.replaceAll('_', ' ')
 }
 
 function first<T>(xs: unknown): T | undefined {
@@ -165,7 +183,7 @@ export function summarize(stage: TraceStage): string {
   }
   switch (name) {
     case 'german_input_detection':
-      return 'Question looks German - fixed English reply, no search and no LLM call'
+      return 'Question looks German - the answer will be in German'
     case 'follow_up_rewrite':
       return 'Follow-up detected - the LLM turns it into a standalone question'
     case 'follow_up_rewrite_result':

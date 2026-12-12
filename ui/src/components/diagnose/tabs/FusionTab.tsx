@@ -24,7 +24,7 @@ function ArmCell({ arm, color }: { arm?: Arm; color: string }) {
     <span className="inline-flex items-center gap-1.5">
       <Swatch color={color} />
       <span className="font-mono text-[11px] text-zinc-200">#{arm.rank}</span>
-      <span className="font-mono text-[10px] text-zinc-500">+{arm.contribution.toFixed(4)}</span>
+      <span className="font-mono text-[11px] text-zinc-400">+{arm.contribution.toFixed(4)}</span>
     </span>
   )
 }
@@ -79,7 +79,7 @@ export function FusionTab({ data }: { data: DiagnoseData }) {
           </Pill>
           <Pill>top {sentCount} go to the LLM</Pill>
         </div>
-        <p className="text-[11px] text-zinc-500">
+        <p className="text-[11px] text-zinc-400">
           Semantic gets twice the weight: on the evaluation set, BM25 alone found the right paragraph far less often
           for English questions.
         </p>
@@ -102,7 +102,7 @@ export function FusionTab({ data }: { data: DiagnoseData }) {
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[480px] text-left">
             <thead>
-              <tr className="border-b border-zinc-800 text-[10px] uppercase tracking-wider text-zinc-500">
+              <tr className="border-b border-zinc-800 text-[11px] uppercase tracking-wider text-zinc-400">
                 <th className="py-2 pl-3 font-medium">#</th>
                 <th className="font-medium">chunk</th>
                 <th className="font-medium">BM25</th>
@@ -125,7 +125,7 @@ export function FusionTab({ data }: { data: DiagnoseData }) {
                     <td className="py-2 pl-3 align-top font-mono text-[11px] text-zinc-400">{r.rank}</td>
                     <td className="py-2 align-top">
                       <div className="font-mono text-[11px] text-zinc-100">{para(r.paragraph, r.absatz)}</div>
-                      {r.selected && <div className="text-[10px] text-emerald-400/90">sent to LLM</div>}
+                      {r.selected && <div className="text-[11px] text-emerald-400/90">sent to LLM</div>}
                     </td>
                     <td className="py-2 align-top">
                       <ArmCell arm={r.arms?.bm25} color={ARM.bm25} />
@@ -133,7 +133,7 @@ export function FusionTab({ data }: { data: DiagnoseData }) {
                     <td className="py-2 align-top">
                       <ArmCell arm={r.arms?.dense} color={ARM.dense} />
                       {moved !== null && moved !== 0 && (
-                        <span className="ml-1 inline-flex items-center font-mono text-[10px] text-zinc-400">
+                        <span className="ml-1 inline-flex items-center font-mono text-[11px] text-zinc-400">
                           {moved > 0 ? <ArrowUp className="h-3 w-3" /> : <ArrowDown className="h-3 w-3" />}
                           {Math.abs(moved)}
                         </span>
@@ -146,7 +146,7 @@ export function FusionTab({ data }: { data: DiagnoseData }) {
                         </div>
                         <span className="font-mono text-[11px] tabular-nums text-zinc-100">{r.rrf_score.toFixed(4)}</span>
                       </div>
-                      {parts.length > 1 && <div className="mt-0.5 font-mono text-[10px] text-zinc-500">{math}</div>}
+                      {parts.length > 1 && <div className="mt-0.5 font-mono text-[11px] text-zinc-400">{math}</div>}
                     </td>
                   </tr>
                 )
@@ -155,7 +155,7 @@ export function FusionTab({ data }: { data: DiagnoseData }) {
           </table>
         </Card>
         {rows.length > shown.length && (
-          <p className="text-[11px] text-zinc-500">{rows.length - shown.length} more low-ranked candidates not shown.</p>
+          <p className="text-[11px] text-zinc-400">{rows.length - shown.length} more low-ranked candidates not shown.</p>
         )}
       </Section>
 

@@ -129,6 +129,10 @@ export interface ChatMessage {
   liveTrace?: PipelineTrace
   /** set when the request failed */
   error?: string
+  /** HTTP status behind `error`, when the failure came from the response */
+  errorStatus?: number
+  /** set when the user stopped the request before the answer arrived */
+  stopped?: boolean
   timestamp: number
 }
 

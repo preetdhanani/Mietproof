@@ -4,7 +4,7 @@ import { findStage } from '../data'
 import { Card, Section, Stat, StatusIcon } from '../ui'
 import { useTip } from '../useTip'
 import { fmtInt, fmtMs } from '../../../lib/text'
-import { stepOf, summarize, type StepId } from '../../../lib/pipeline'
+import { stageTitle, stepOf, summarize, type StepId } from '../../../lib/pipeline'
 import { NEUTRAL } from '../../../lib/colors'
 
 /** The retrieval funnel: how 298 chunks become the handful the LLM sees. */
@@ -36,7 +36,7 @@ function Funnel({ data }: { data: DiagnoseData }) {
       title="Retrieval funnel"
       hint="How the whole statute narrows down to the few passages the answer may cite. Both searches score the full index in parallel."
     >
-      <div className="flex items-stretch gap-1 overflow-x-auto pb-1">
+      <div className="flex items-stretch gap-1 overflow-x-auto pb-1 pr-1">
         {columns.map((col, i) => (
           <div key={i} className="flex items-center gap-1">
             <div className="flex flex-col gap-1">
@@ -45,11 +45,11 @@ function Funnel({ data }: { data: DiagnoseData }) {
                   key={c.label}
                   onClick={() => data.goto(c.go)}
                   className={`group flex-1 rounded-xl border border-zinc-800 bg-zinc-900/50 px-2 py-1.5 text-left transition-colors hover:border-zinc-600 ${
-                    data.wide ? 'w-[7.5rem]' : 'w-[5.25rem]'
+                    data.wide ? 'w-[7.5rem]' : 'w-20'
                   }`}
                 >
                   <div className="font-mono text-base font-medium tabular-nums text-zinc-100">{fmtInt(c.value)}</div>
-                  <div className="text-[10px] leading-snug text-zinc-500 group-hover:text-zinc-300">{c.label}</div>
+                  <div className="text-[11px] leading-snug text-zinc-400 group-hover:text-zinc-300">{c.label}</div>
                 </button>
               ))}
             </div>
@@ -78,7 +78,8 @@ function Waterfall({ data }: { data: DiagnoseData }) {
             const duration = stage.duration_ms ?? 0
             const start = Math.max(0, (stage.t_ms ?? 0) - duration)
             const step = stepOf(stage)
-            const warn = stage.passed === false || stage.verification_passed === false || stage.stage === 'refusal'
+            const failed = stage.stage === 'refusal'
+            const warn = stage.passed === false || stage.verification_passed === false
             return (
               <button
                 key={`${stage.stage}-${i}`}
@@ -96,10 +97,24 @@ function Waterfall({ data }: { data: DiagnoseData }) {
                   )
                 }
                 onMouseLeave={tip.hide}
+                onFocus={(e) =>
+                  tip.show(
+                    e,
+                    <>
+                      <div className="font-medium text-zinc-100">{stageTitle(stage)}</div>
+                      <div className="text-zinc-400">
+                        starts {fmtMs(start)} · takes {fmtMs(duration)}
+                      </div>
+                      <div className="mt-1 text-zinc-300">{summarize(stage)}</div>
+                    </>,
+                  )
+                }
+                onBlur={tip.hide}
+                aria-label={`${stageTitle(stage)}: starts ${fmtMs(start)}, takes ${fmtMs(duration)}. ${summarize(stage)}`}
                 className="group flex w-full items-center gap-2 rounded-md py-0.5 text-left hover:bg-zinc-800/50"
               >
                 <span className="w-36 shrink-0 truncate pl-1 text-[11px] text-zinc-400 group-hover:text-zinc-200">
-                  {stage.stage.replaceAll('_', ' ')}
+                  {stageTitle(stage)}
                 </span>
                 <span className="relative h-3 flex-1">
                   <span className="absolute inset-y-[5px] left-0 right-0 rounded-full bg-zinc-800/60" />
@@ -108,17 +123,17 @@ function Waterfall({ data }: { data: DiagnoseData }) {
                     style={{
                       left: `${(start / total) * 100}%`,
                       width: `max(3px, ${(duration / total) * 100}%)`,
-                      background: warn ? '#f59e0b' : NEUTRAL,
+                      background: failed ? '#fb7185' : warn ? '#fbbf24' : NEUTRAL,
                     }}
                   />
                 </span>
-                <span className="w-14 shrink-0 text-right font-mono text-[10px] tabular-nums text-zinc-500">{fmtMs(duration)}</span>
+                <span className="w-14 shrink-0 text-right font-mono text-[11px] tabular-nums text-zinc-400">{fmtMs(duration)}</span>
               </button>
             )
           })}
           {tip.node}
         </div>
-        <div className="mt-2 flex justify-between pl-[9.5rem] pr-16 font-mono text-[10px] text-zinc-600">
+        <div className="mt-2 flex justify-between pl-[9.5rem] pr-16 font-mono text-[11px] text-zinc-400">
           <span>0</span>
           <span>{fmtMs(total / 2)}</span>
           <span>{fmtMs(total)}</span>
@@ -163,7 +178,7 @@ export function OverviewTab({ data }: { data: DiagnoseData }) {
                 className="flex w-full items-start gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-zinc-800/50"
               >
                 <span className="mt-0.5 flex items-center gap-2">
-                  <span className="w-3 font-mono text-[10px] text-zinc-600">{i + 1}</span>
+                  <span className="w-3 font-mono text-[11px] text-zinc-400">{i + 1}</span>
                   <StatusIcon status={s.status} />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -174,7 +189,7 @@ export function OverviewTab({ data }: { data: DiagnoseData }) {
                       : (s.reason ?? s.def.explain)}
                   </span>
                 </span>
-                <span className="mt-0.5 font-mono text-[10px] tabular-nums text-zinc-500">
+                <span className="mt-0.5 font-mono text-[11px] tabular-nums text-zinc-400">
                   {s.stages.length > 0 ? fmtMs(s.durationMs) : ''}
                 </span>
               </button>
@@ -200,7 +215,7 @@ export function OverviewTab({ data }: { data: DiagnoseData }) {
               .filter(([, v]) => v)
               .map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
-                  <span className="text-zinc-500">{k}</span>
+                  <span className="text-zinc-400">{k}</span>
                   <span className="truncate font-mono text-zinc-200">{v}</span>
                 </div>
               ))}

@@ -31,17 +31,20 @@ export function HitRow({
   const row = anim(animate, 'animate-fade-up', delay)
   const bar = anim(animate, 'animate-grow-x', delay + 120)
   return (
-    <div className={`flex items-center gap-2 ${row.className}`} style={row.style}>
-      <span className="w-4 shrink-0 text-right font-mono text-[10px] text-zinc-500">{rank}</span>
-      <span className="w-[5.5rem] shrink-0 truncate font-mono text-[11px] text-zinc-200">{label}</span>
-      <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-zinc-800">
-        <span
-          className={`block h-full rounded-full ${bar.className}`}
-          style={{ ...bar.style, width: `${Math.max(3, Math.min(100, fraction * 100))}%`, background: color }}
-        />
-      </span>
-      <span className="w-12 shrink-0 text-right font-mono text-[10px] tabular-nums text-zinc-300">{value}</span>
-      {note && <span className="hidden w-28 shrink-0 truncate text-[10px] text-zinc-500 sm:block">{note}</span>}
+    <div className={row.className} style={row.style}>
+      <div className="flex items-center gap-2">
+        <span className="w-4 shrink-0 text-right font-mono text-[11px] text-zinc-400">{rank}</span>
+        <span className="w-[5.5rem] shrink-0 truncate font-mono text-[11px] text-zinc-200">{label}</span>
+        <span className="h-1.5 min-w-8 flex-1 overflow-hidden rounded-full bg-zinc-800">
+          <span
+            className={`block h-full rounded-full ${bar.className}`}
+            style={{ ...bar.style, width: `${Math.max(3, Math.min(100, fraction * 100))}%`, background: color }}
+          />
+        </span>
+        <span className="w-12 shrink-0 text-right font-mono text-[11px] tabular-nums text-zinc-300">{value}</span>
+        {note && <span className="hidden w-28 shrink-0 truncate text-[11px] text-zinc-400 sm:block">{note}</span>}
+      </div>
+      {note && <div className="mt-0.5 truncate pl-6 text-[11px] text-zinc-400 sm:hidden">{note}</div>}
     </div>
   )
 }
@@ -55,11 +58,11 @@ export function QueryThought({ stage, animate }: { stage: TraceStage; animate: b
       </p>
       {added.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
-          <span className="text-[11px] text-zinc-500">+ German legal terms for the semantic search:</span>
+          <span className="text-[11px] text-zinc-400">+ German legal terms for the semantic search:</span>
           {added.map((t, i) => {
             const a = anim(animate, 'animate-pop-in', 150 + i * 120)
             return (
-              <span key={t} className={`rounded border border-zinc-700 bg-zinc-800 px-1.5 py-px font-mono text-[10px] text-zinc-100 ${a.className}`} style={a.style}>
+              <span key={t} className={`rounded border border-zinc-700 bg-zinc-800 px-1.5 py-px font-mono text-[11px] text-zinc-100 ${a.className}`} style={a.style}>
                 {t}
               </span>
             )
@@ -89,13 +92,13 @@ export function Bm25Thought({ stage, animate }: { stage: TraceStage; animate: bo
     <div className="space-y-2">
       {tokens.length > 0 && (
         <div className="flex flex-wrap items-center gap-1">
-          <span className="text-[11px] text-zinc-500">query words:</span>
+          <span className="text-[11px] text-zinc-400">query words:</span>
           {tokens.map((t, i) => {
             const a = anim(animate, 'animate-pop-in', i * 60)
             return (
               <span
                 key={t}
-                className={`rounded px-1 font-mono text-[10px] ${idf[t] ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-600 line-through'} ${a.className}`}
+                className={`rounded px-1 font-mono text-[11px] ${idf[t] ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-600 line-through'} ${a.className}`}
                 style={a.style}
               >
                 {t}
@@ -103,6 +106,9 @@ export function Bm25Thought({ stage, animate }: { stage: TraceStage; animate: bo
             )
           })}
         </div>
+      )}
+      {tokens.some((t) => !idf[t]) && (
+        <p className="text-[11px] text-zinc-400">Struck-through words never appear in the statute - they score nothing.</p>
       )}
       {matched !== undefined && params?.n_chunks && (
         <p className="text-[11px] text-zinc-400">
@@ -205,18 +211,18 @@ export function PromptThought({ stage, trace, animate }: { stage: TraceStage; tr
         {chars > 0 && <> · ≈{fmtInt(Math.round(chars / 4))} tokens</>}
       </p>
       <div className="flex flex-wrap items-center gap-1">
-        <span className="rounded border border-zinc-700 px-1.5 py-px text-[10px] text-zinc-400">answer rules</span>
+        <span className="rounded border border-zinc-700 px-1.5 py-px text-[11px] text-zinc-400">answer rules</span>
         {chunks.map((c, i) => {
           const a = anim(animate, 'animate-pop-in', 100 + i * 110)
           return (
-            <span key={c.index} className={`rounded border border-zinc-700 bg-zinc-800 px-1.5 py-px font-mono text-[10px] text-zinc-100 ${a.className}`} style={a.style}>
+            <span key={c.index} className={`rounded border border-zinc-700 bg-zinc-800 px-1.5 py-px font-mono text-[11px] text-zinc-100 ${a.className}`} style={a.style}>
               [{c.index}] {para(c.paragraph, c.absatz)}
             </span>
           )
         })}
-        {Boolean(stage.gap_annotation_injected) && <span className="rounded border border-zinc-700 px-1.5 py-px text-[10px] text-zinc-400">scope note</span>}
-        {feedback && <span className="rounded border border-amber-500/40 px-1.5 py-px text-[10px] text-amber-300">verifier feedback</span>}
-        <span className="rounded border border-zinc-700 px-1.5 py-px text-[10px] text-zinc-400">question</span>
+        {Boolean(stage.gap_annotation_injected) && <span className="rounded border border-zinc-700 px-1.5 py-px text-[11px] text-zinc-400">scope note</span>}
+        {feedback && <span className="rounded border border-amber-500/40 px-1.5 py-px text-[11px] text-amber-300">verifier feedback</span>}
+        <span className="rounded border border-zinc-700 px-1.5 py-px text-[11px] text-zinc-400">question</span>
       </div>
     </div>
   )
@@ -240,7 +246,7 @@ export function VerifyThought({ checks, animate }: { checks: Check[]; animate: b
           <span
             key={i}
             title={c.detail}
-            className={`inline-flex items-center gap-1 rounded border px-1.5 py-px font-mono text-[10px] ${
+            className={`inline-flex items-center gap-1 rounded border px-1.5 py-px font-mono text-[11px] ${
               c.passed ? 'border-zinc-700 bg-zinc-800/70 text-zinc-200' : 'border-rose-500/40 bg-rose-500/10 text-rose-200'
             } ${a.className}`}
             style={a.style}

@@ -35,7 +35,7 @@ from app.guardrails import (
     TokenBudget,
 )
 from app.llm import LLMError, chat_completion
-from app.pipeline import DISCLAIMER, Pipeline, load_floor
+from app.pipeline import Pipeline, load_floor
 from app.trace import TraceCollector
 from app.tracing import build_tracer
 from retrieval.base import load_manifest
@@ -46,7 +46,6 @@ logger = logging.getLogger(__name__)
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = REPO_ROOT / "data"
 
-DISCLAIMER_TEXT = DISCLAIMER
 
 _state: dict = {}
 
@@ -336,7 +335,7 @@ async def _run_pipeline(
     return AskResponse(
         answer=result.answer,
         citations=[asdict_citation(c) for c in result.citations],
-        disclaimer=DISCLAIMER_TEXT,
+        disclaimer=result.disclaimer,
         corpus_stand_date=result.stand_date,
         request_id=request_id,
         behavior=result.behavior,

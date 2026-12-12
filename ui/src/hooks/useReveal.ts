@@ -25,7 +25,10 @@ function dwell(stage: string | undefined): number {
 // resumes the replay instead of restarting it. Never persisted.
 const progress = new Map<string, number>()
 
-const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+/** Read live, so toggling the OS setting mid-session takes effect. */
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+}
 
 /**
  * How many of `stages` to show. With `animate`, stages appear one at a time
@@ -36,7 +39,7 @@ const reducedMotion = typeof window !== 'undefined' && window.matchMedia?.('(pre
 export function useReveal(id: string, stages: TraceStage[], animate: boolean, resultIn: boolean) {
   const [revealed, setRevealed] = useState(() => progress.get(id) ?? 0)
   const lastAt = useRef(0)
-  const enabled = animate && !reducedMotion
+  const enabled = animate && !prefersReducedMotion()
   const total = stages.length
   const previous = revealed > 0 ? stages[revealed - 1]?.stage : undefined
 

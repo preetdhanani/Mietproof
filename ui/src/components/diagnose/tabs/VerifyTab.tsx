@@ -69,11 +69,11 @@ export function VerifyTab({ data }: { data: DiagnoseData }) {
                   <div className="border-b border-zinc-800 px-3 py-2">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-zinc-100">{group.title}</span>
-                      <span className="font-mono text-[10px] text-zinc-500">
+                      <span className="font-mono text-[11px] text-zinc-400">
                         {items.filter((c) => c.passed).length}/{items.length} passed
                       </span>
                     </div>
-                    <p className="text-[11px] text-zinc-500">{group.hint}</p>
+                    <p className="text-[11px] text-zinc-400">{group.hint}</p>
                   </div>
                   {group.kind !== 'quote' ? (
                     <div className="flex flex-wrap gap-1.5 px-3 py-2.5">
@@ -112,7 +112,7 @@ export function VerifyTab({ data }: { data: DiagnoseData }) {
                           ) : (
                             <span className="font-mono text-zinc-200">{c.target}</span>
                           )}
-                          <p className="text-zinc-500">{c.detail}</p>
+                          <p className="text-zinc-400">{c.detail}</p>
                         </div>
                       </li>
                     ))}
@@ -137,12 +137,12 @@ export function VerifyTab({ data }: { data: DiagnoseData }) {
                   rel="noreferrer"
                   className="flex items-start gap-3 px-3 py-2 hover:bg-zinc-800/40"
                 >
-                  <span className="rounded bg-zinc-700/80 px-1 font-mono text-[10px] text-zinc-100">[{c.index}]</span>
+                  <span className="rounded bg-zinc-700/80 px-1 font-mono text-[11px] text-zinc-100">[{c.index}]</span>
                   <span className="min-w-0 flex-1">
                     <span className="font-mono text-[11px] text-zinc-100">{para(c.paragraph, c.absatz)} BGB</span>
-                    {c.gloss_en && <span className="block truncate text-[11px] text-zinc-500">{c.gloss_en}</span>}
+                    {c.gloss_en && <span className="block truncate text-[11px] text-zinc-400">{c.gloss_en}</span>}
                   </span>
-                  <ExternalLink className="mt-0.5 h-3 w-3 text-zinc-500" />
+                  <ExternalLink className="mt-0.5 h-3 w-3 text-zinc-400" />
                 </a>
               ),
             )}

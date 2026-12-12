@@ -48,6 +48,7 @@ function Histogram({ scores }: { scores: number[] }) {
         <svg viewBox={`0 0 ${binCount * 20} 64`} className="h-24 w-full" preserveAspectRatio="none" role="img" aria-label="Histogram of non-zero BM25 scores">
           {bins.map((b, i) => {
             const h = b.n ? Math.max(2, (b.n / peak) * 60) : 0
+            const label = `${b.n} chunk${b.n === 1 ? '' : 's'} scored ${b.from.toFixed(1)}-${b.to.toFixed(1)}`
             return (
               <g key={i}>
                 <rect
@@ -56,8 +57,13 @@ function Histogram({ scores }: { scores: number[] }) {
                   width={18}
                   height={64}
                   fill="transparent"
-                  onMouseMove={(e) => tip.show(e, `${b.n} chunk${b.n === 1 ? '' : 's'} scored ${b.from.toFixed(1)}-${b.to.toFixed(1)}`)}
+                  tabIndex={b.n > 0 ? 0 : undefined}
+                  role={b.n > 0 ? 'img' : undefined}
+                  aria-label={b.n > 0 ? label : undefined}
+                  onMouseMove={(e) => tip.show(e, label)}
                   onMouseLeave={tip.hide}
+                  onFocus={(e) => b.n > 0 && tip.show(e, label)}
+                  onBlur={tip.hide}
                 />
                 {h > 0 && <rect x={i * 20 + 1} y={64 - h} width={18} height={h} rx={2} fill={NEUTRAL} pointerEvents="none" />}
               </g>
@@ -66,7 +72,7 @@ function Histogram({ scores }: { scores: number[] }) {
         </svg>
         {tip.node}
       </div>
-      <div className="mt-1 flex justify-between font-mono text-[10px] text-zinc-600">
+      <div className="mt-1 flex justify-between font-mono text-[11px] text-zinc-400">
         <span>0</span>
         <span>score →</span>
         <span>{max.toFixed(1)}</span>
@@ -84,7 +90,7 @@ function CandidateRow({ c, max, colorOf }: { c: Candidate; max: number; colorOf:
     <li className="rounded-lg border border-zinc-800 bg-zinc-900/40">
       <button onClick={() => setOpen(!open)} aria-expanded={open} className="w-full px-3 py-2 text-left">
         <div className="flex items-center gap-2">
-          <span className="w-5 font-mono text-[10px] text-zinc-500">#{c.rank}</span>
+          <span className="w-5 font-mono text-[11px] text-zinc-400">#{c.rank}</span>
           <span className="w-24 shrink-0 font-mono text-[11px] text-zinc-200">{para(c.paragraph, c.absatz)}</span>
           <span className="flex h-2 flex-1 overflow-hidden rounded-full bg-zinc-800" style={{ maxWidth: '100%' }}>
             <span className="flex h-full" style={{ width: `${(c.score / max) * 100}%` }}>
@@ -103,12 +109,12 @@ function CandidateRow({ c, max, colorOf }: { c: Candidate; max: number; colorOf:
             </span>
           </span>
           <span className="w-12 text-right font-mono text-[11px] tabular-nums text-zinc-200">{c.score.toFixed(2)}</span>
-          <ChevronDown className={`h-3.5 w-3.5 text-zinc-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+          <ChevronDown className={`h-3.5 w-3.5 text-zinc-400 transition-transform ${open ? 'rotate-180' : ''}`} />
         </div>
         {terms.length > 0 && (
           <div className="mt-1.5 flex flex-wrap gap-1 pl-7">
             {terms.map((t) => (
-              <span key={t.term} className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-950 px-1.5 py-px font-mono text-[10px] text-zinc-300">
+              <span key={t.term} className="inline-flex items-center gap-1 rounded border border-zinc-800 bg-zinc-950 px-1.5 py-px font-mono text-[11px] text-zinc-300">
                 <span className="h-1.5 w-1.5 rounded-[2px]" style={{ background: colorOf(t.term) }} />"{t.term}" ×{t.tf} +{t.contribution.toFixed(2)}
               </span>
             ))}
@@ -129,7 +135,7 @@ function CandidateRow({ c, max, colorOf }: { c: Candidate; max: number; colorOf:
       {open && terms.length > 0 && (
         <div className="border-t border-zinc-800 px-3 py-2 pl-10">
           <table className="w-full text-[11px]">
-            <thead className="text-zinc-500">
+            <thead className="text-zinc-400">
               <tr>
                 <th className="py-1 text-left font-normal">term</th>
                 <th className="text-right font-normal">tf (times in chunk)</th>

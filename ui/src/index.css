@@ -15,6 +15,17 @@ body {
   @apply bg-zinc-950 text-zinc-100 antialiased;
 }
 
+/* Keyboard focus: one ring, Verification Green, everywhere. */
+:focus-visible {
+  outline: 2px solid #34d399;
+  outline-offset: 2px;
+}
+
+/* Citation chips scroll to their source card. */
+html {
+  scroll-behavior: smooth;
+}
+
 /* Scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
@@ -31,6 +42,10 @@ body {
 }
 
 /* Markdown content inside answers */
+.answer-markdown {
+  max-width: 68ch;
+  text-wrap: pretty;
+}
 .answer-markdown p {
   @apply mb-2 last:mb-0;
 }
@@ -38,7 +53,7 @@ body {
   @apply text-zinc-50 font-semibold;
 }
 .answer-markdown code {
-  @apply bg-zinc-800 text-amber-200 rounded px-1 py-0.5 text-[0.85em] font-mono;
+  @apply bg-zinc-800 text-zinc-100 rounded px-1 py-0.5 text-[0.85em] font-mono;
 }
 
 /* ---- Animations ---- */
@@ -151,6 +166,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   *,
   *::before,
   *::after {

@@ -13,7 +13,7 @@ export function WithRefs({ text }: { text: string }) {
     <>
       {text.split(/(\[\d{1,2}\])/).map((part, i) =>
         /^\[\d{1,2}\]$/.test(part) ? (
-          <span key={i} className="mx-px rounded bg-zinc-700/80 px-1 font-mono text-[10px] text-zinc-100">
+          <span key={i} title="Shown in the chat as a link to its source card" className="mx-px rounded bg-zinc-700/80 px-1 font-mono text-[11px] text-zinc-100">
             {part}
           </span>
         ) : (
@@ -76,7 +76,7 @@ export function LlmTab({ data }: { data: DiagnoseData }) {
 
       <Section
         title="Model reasoning"
-        hint="The model's own thinking, streamed from the endpoint before it writes the answer. Not shown to the end user."
+        hint="The model's own thinking, streamed from the endpoint before it writes the answer. The chat shows a live tail and lets the reader expand it."
       >
         {reasoning ? (
           <StreamBox
@@ -84,7 +84,7 @@ export function LlmTab({ data }: { data: DiagnoseData }) {
             streaming={streaming && !answer}
             className="max-h-72 overflow-y-auto rounded-xl border border-zinc-800 bg-zinc-950 px-3 py-2.5 text-xs italic leading-relaxed text-zinc-400 whitespace-pre-wrap"
           >
-            <BrainCircuit className="mr-1.5 inline h-3.5 w-3.5 not-italic text-zinc-500" />
+            <BrainCircuit className="mr-1.5 inline h-3.5 w-3.5 not-italic text-zinc-400" />
             {reasoning}
           </StreamBox>
         ) : (

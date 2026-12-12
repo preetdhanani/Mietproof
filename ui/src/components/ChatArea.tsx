@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Activity, ArrowUp, Loader2, Plus, Scale } from 'lucide-react'
+import { Activity, ArrowUp, Menu, Plus, Scale, Square } from 'lucide-react'
 import type { ChatMessage, ChatSession, LiveRun } from '../types'
 import type { TabId } from './diagnose/DiagnosePanel'
 import { MessageBubble } from './MessageBubble'
@@ -13,25 +13,32 @@ interface ChatAreaProps {
   hidden: boolean
   /** the answer whose steps are being replayed (the latest question) */
   replayId: string | null
-  onSubmit: (question: string) => void
+  onSubmit: (question: string, retryOf?: string) => void
+  onStop: () => void
+  onRetry: (messageId: string) => void
   onInspect: (messageId: string, tab: TabId) => void
   onNew: () => void
   onOpenPanel: () => void
+  /** open the session drawer (mobile) */
+  onOpenNav: () => void
 }
 
-// Each example exercises a different path through the pipeline.
+// Four examples, each path glossed in plain words - the first screen should
+// not ask a newcomer to learn pipeline vocabulary to pick a card.
 const EXAMPLES: Array<{ question: string; path: string }> = [
-  { question: 'How much notice must I give before ending my lease?', path: 'full answer' },
-  { question: 'Can my landlord keep my deposit?', path: 'full answer' },
-  { question: 'My flat was sold - do I have a new landlord?', path: 'full answer' },
-  { question: 'Can I refuse a modernization in my apartment?', path: 'full answer' },
-  { question: 'What is the best pizza place in Berlin?', path: 'declined by scope gate' },
-  { question: 'Wie lange ist die Kündigungsfrist für meine Wohnung?', path: 'German input' },
+  { question: 'How much notice must I give before ending my lease?', path: 'gets a cited answer' },
+  { question: 'Can my landlord keep my deposit?', path: 'gets a cited answer' },
+  { question: 'What is the best pizza place in Berlin?', path: 'declined - not rental law' },
+  { question: 'Wie lange ist die Kündigungsfrist für meine Wohnung?', path: 'German question, English answer' },
 ]
 
-export function ChatArea({ session, live, loading, hidden, replayId, onSubmit, onInspect, onNew, onOpenPanel }: ChatAreaProps) {
+export function ChatArea({ session, live, loading, hidden, replayId, onSubmit, onStop, onRetry, onInspect, onNew, onOpenPanel, onOpenNav }: ChatAreaProps) {
   const [input, setInput] = useState('')
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  // A brief highlight on the Stop button when Enter is pressed mid-run, so the
+  // guard is never a silent no-op.
+  const [nudge, setNudge] = useState(false)
+  const nudgeTimer = useRef<number | undefined>(undefined)
 
   const messages = session?.messages ?? []
   // Follow the conversation as it grows (new messages, the thinking feed
@@ -65,7 +72,13 @@ export function ChatArea({ session, live, loading, hidden, replayId, onSubmit, o
 
   const submit = () => {
     const question = input.trim()
-    if (!question || loading) return
+    if (!question) return
+    if (loading) {
+      setNudge(true)
+      window.clearTimeout(nudgeTimer.current)
+      nudgeTimer.current = window.setTimeout(() => setNudge(false), 1200)
+      return
+    }
     setInput('')
     if (textareaRef.current) textareaRef.current.style.height = 'auto'
     onSubmit(question)
@@ -87,6 +100,13 @@ export function ChatArea({ session, live, loading, hidden, replayId, onSubmit, o
   return (
     <main className={`flex-1 flex-col min-w-0 ${hidden ? 'hidden' : 'flex'}`}>
       <header className="flex items-center gap-2 h-14 shrink-0 border-b border-zinc-800 px-4">
+        <button
+          onClick={onOpenNav}
+          className="md:hidden rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+          aria-label="Conversations"
+        >
+          <Menu className="h-4 w-4" />
+        </button>
         <button
           onClick={onNew}
           className="md:hidden rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
@@ -132,7 +152,7 @@ export function ChatArea({ session, live, loading, hidden, replayId, onSubmit, o
                   style={{ '--stage-index': i } as React.CSSProperties}
                 >
                   <span className="block text-xs text-zinc-200">{ex.question}</span>
-                  <span className="mt-1 block text-[10px] font-mono text-zinc-500">→ {ex.path}</span>
+                  <span className="mt-1 block text-[11px] font-mono text-zinc-400">→ {ex.path}</span>
                 </button>
               ))}
             </div>
@@ -145,6 +165,10 @@ export function ChatArea({ session, live, loading, hidden, replayId, onSubmit, o
                 message={m}
                 live={live?.messageId === m.id ? live : null}
                 replay={m.id === replayId}
+                busy={loading}
+                onRetry={onRetry}
+                onStop={onStop}
+                onAsk={onSubmit}
                 onInspect={(tab) => onInspect(m.id, tab)}
               />
             ))}
@@ -162,21 +186,30 @@ export function ChatArea({ session, live, loading, hidden, replayId, onSubmit, o
               onKeyDown={handleKeyDown}
               rows={1}
               placeholder="Ask about German rental law… (English)"
-              className="flex-1 resize-none bg-transparent text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none py-1.5 max-h-40"
-              disabled={loading}
+              className="flex-1 resize-none bg-transparent text-sm text-zinc-100 placeholder-zinc-400 focus:outline-none py-1.5 max-h-40"
+              aria-label="Your question"
             />
-            <button
-              onClick={submit}
-              disabled={!input.trim() || loading}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white transition-opacity hover:bg-emerald-500 disabled:opacity-30 disabled:cursor-not-allowed"
-              aria-label="Send"
-            >
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowUp className="h-4 w-4" />}
-            </button>
+            {loading ? (
+              <button
+                onClick={onStop}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-zinc-700 text-zinc-100 transition-colors hover:bg-zinc-600 ${nudge ? 'ring-2 ring-zinc-300' : ''}`}
+                aria-label="Stop"
+                title={nudge ? 'One answer at a time - stop this one first' : 'Stop this request'}
+              >
+                <Square className="h-3 w-3 fill-current" />
+              </button>
+            ) : (
+              <button
+                onClick={submit}
+                disabled={!input.trim()}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-600 text-white transition-opacity hover:bg-emerald-500 disabled:opacity-30 disabled:cursor-not-allowed"
+                aria-label="Send"
+              >
+                <ArrowUp className="h-4 w-4" />
+              </button>
+            )}
           </div>
-          <p className="mt-2 text-center text-[10px] text-zinc-400">
-            General statutory information, not legal advice · BGB §§ 535-580a · Stand 2026-07-23
-          </p>
+          <p className="mt-2 text-center text-[11px] text-zinc-400">BGB §§ 535-580a</p>
         </div>
       </div>
     </main>
